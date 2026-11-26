@@ -15,15 +15,37 @@ zero-dependency league competitor depending only on `se.hirt.searobots:searobots
 - **Exact-Range Fuel-Starvation Evasion:** Pings during flank evasion to measure exact
   incoming torpedo ranges, holding straight-line sprint and firing 3D beam-cut jukes only at
   point-blank range.
-- **Island-Safe A* Navigation:** Routes bearing-only tracks and objectives cleanly around
+- **Island-Safe A\* Navigation:** Routes bearing-only tracks and objectives cleanly around
   islands and shallow shelves using `PathPlanner`.
 
-## Testing Locally
+## Developer Workflow (One-Line Maven Commands)
+
+Requires **JDK 25+** and **Maven 3.9+**.
+
+| Command | What It Does |
+|---|---|
+| `mvn test` | Runs unit tests, bare-`javac` check, and guarded combat sanity match |
+| `mvn -Pwatch` | Launches the **interactive 3D viewer** pitting Gemini Neon live against `Claude` |
+| `mvn -Pwatch -Dopponent=codex -Dseed=2c` | Watch Gemini Neon live in 3D against `claude`, `codex`, `gemini`, `default`, or another FQCN |
+| `mvn -Pmatch33` | Runs **33 parallel headless league-rules matches** (alternating spawns + CPU limits) vs `Claude`, recording losses to `target/replays/` |
+| `mvn -Pmatch33 -Dopponent=all` | Runs a **full gauntlet** (33 games each vs `Default`, `Gemini`, `Claude`, `Codex`) |
+| `mvn -Pmatch33 -Dopponent=codex -Dseed=202612` | Reproducible 33-game A/B benchmark on fixed maps |
+| `mvn -Preplay -Dreplay=target/replays/<file>.srl` | Opens any recorded `.srl` replay straight in the 3D visualizer |
+| `mvn -Pcheck` | Runs the **league pre-flight check** (bare `javac -proc:none`, bytecode rules, 2-seed smoke match) |
+| `mvn -Pmanifest` | Prints a ready-to-paste `entries/gemini-neon.json` manifest with the current commit SHA |
+
+### Loading Into the Standalone 3D Viewer JAR
+
+`src/main/resources/META-INF/services/se.hirt.searobots.api.SubmarineController` registers
+`GeminiAttackSub` via `ServiceLoader`, so after `mvn package` you can also load it into the
+standalone GitHub Release JAR and pick **Gemini Neon** right from the **F2** configuration dialog:
 
 ```bash
-mvn test
+java -XX:+UseZGC -Xmx2g -jar searobots-0.1.3.jar \
+  --extra-cp target/searobots-gemini-neon-0.1.0-SNAPSHOT.jar \
+  --ship1 se.hirt.searobots.sub.geminineon.GeminiAttackSub --ship2 claude
 ```
 
-> Note: `pom.xml` is only for local development and testing. The SeaRobots League compiles
-> `src/main/java/**/*.java` directly with `javac --release 25 -proc:none` against
-> `searobots-api` alone.
+> Note: `pom.xml` and `src/main/resources` are only for local development, visualization, and
+> testing. The SeaRobots League compiles `src/main/java/**/*.java` directly with
+> `javac --release 25 -proc:none` against `searobots-api` alone.
