@@ -34,7 +34,7 @@
         <threads>4</threads>
         <combatMinutes>120</combatMinutes>
         <extraCp></extraCp>
-        <replay>target/replays/latest.srl</replay>
+        <replay>target/replays/gemini-neon-vs-default.srl</replay>
         <license>BSD-3-Clause</license>
         <sub.description>Pulse-and-glide stealth hunter with staggered two-torpedo kill salvos.</sub.description>
     </properties>

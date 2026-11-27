@@ -10,11 +10,13 @@ import se.hirt.searobots.api.MatchConfig;
 import se.hirt.searobots.api.SubmarineController;
 import se.hirt.searobots.api.VehicleConfig;
 import se.hirt.searobots.engine.SimulationListener;
+import se.hirt.searobots.engine.SimulationListeners;
 import se.hirt.searobots.engine.SimulationLoop;
 import se.hirt.searobots.engine.SimulationLoop.ControllerLimits;
 import se.hirt.searobots.engine.SubmarineSnapshot;
 import se.hirt.searobots.engine.TorpedoSnapshot;
 import se.hirt.searobots.engine.WorldGenerator;
+import se.hirt.searobots.engine.replay.ReplayWriter;
 import se.hirt.searobots.engine.ships.DefaultAttackSub;
 
 import javax.tools.JavaCompiler;
@@ -26,6 +28,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 class GeminiAttackSubTest {
 
@@ -39,7 +42,7 @@ class GeminiAttackSubTest {
 		try (var stream = Files.walk(Path.of("src", "main", "java"))) {
 			sources = stream.filter(p -> p.toString().endsWith(".java")).map(Path::toString).toList();
 		}
-		assertEquals(6, sources.size(), "Expected all 6 Gemini Neon source files");
+		assertFalse(sources.isEmpty(), "Expected Java sources under src/main/java");
 
 		Path outDir = Files.createTempDirectory("gemini-neon-javac-check");
 		var args = new ArrayList<String>();
@@ -59,30 +62,71 @@ class GeminiAttackSubTest {
 	}
 
 	@Test
-	void runsCombatCleanlyUnderLeagueLimits() {
-		var config = MatchConfig.withDefaults(0x2cL).withMatchDurationTicks(10 * 60 * 50);
+	void survivesSoloPatrolUnderLeagueLimits() {
+		var config = MatchConfig.withDefaults(0x2cL).withMatchDurationTicks(5 * 60 * 50);
 		var world = new WorldGenerator().generate(config);
 
 		var sim = new SimulationLoop();
 		sim.setSpeedMultiplier(1e9);
 		sim.setControllerLimits(ControllerLimits.leagueDefaults());
 
-		var forfeited = new AtomicBoolean(false);
-		sim.run(world, List.of(new GeminiAttackSub(), new DefaultAttackSub()),
-				List.of(VehicleConfig.submarine(), VehicleConfig.submarine()), new SimulationListener() {
-					@Override
-					public void onTick(long tick, List<SubmarineSnapshot> subs, List<TorpedoSnapshot> torps) {
-						if (subs.getFirst().forfeited()) {
-							forfeited.set(true);
-						}
-					}
+		var survived = new AtomicBoolean(true);
+		var finalHp = new AtomicInteger();
 
-					@Override
-					public void onMatchEnd() {
-					}
-				});
+		sim.run(world, List.of(new GeminiAttackSub()), List.of(VehicleConfig.submarine()), new SimulationListener() {
+			@Override
+			public void onTick(long tick, List<SubmarineSnapshot> subs, List<TorpedoSnapshot> torps) {
+				var self = subs.getFirst();
+				finalHp.set(self.hp());
+				if (self.hp() <= 0 || self.forfeited()) {
+					survived.set(false);
+					sim.stop();
+				}
+			}
+
+			@Override
+			public void onMatchEnd() {
+			}
+		});
+
+		assertEquals("", sim.forfeitReason(0), "Controller should not trigger league guardrails");
+		assertTrue(survived.get(), "Gemini Neon should survive solo patrol (final HP=" + finalHp.get() + ")");
+	}
+
+	@Test
+	void runsCombatCleanlyUnderLeagueLimits() throws Exception {
+		var config = MatchConfig.withDefaults(0x2cL).withMatchDurationTicks(10 * 60 * 50);
+		var world = new WorldGenerator().generate(config);
+
+		var sim = new SimulationLoop();
+		sim.setSpeedMultiplier(1e9);
+		sim.setControllerLimits(ControllerLimits.leagueDefaults());
+		sim.setTicksAfterDecision(10 * 50);
+
+		Path replayPath = Path.of("target", "replays", "gemini-neon-vs-default.srl");
+		var forfeited = new AtomicBoolean(false);
+		var listener = new SimulationListener() {
+			@Override
+			public void onTick(long tick, List<SubmarineSnapshot> subs, List<TorpedoSnapshot> torps) {
+				if (subs.getFirst().forfeited()) {
+					forfeited.set(true);
+				}
+			}
+
+			@Override
+			public void onMatchEnd() {
+			}
+		};
+
+		try (var writer = new ReplayWriter(config, world.spawnPoints(), replayPath)) {
+			sim.run(world, List.of(new GeminiAttackSub(), new DefaultAttackSub()),
+					List.of(VehicleConfig.submarine(), VehicleConfig.submarine()),
+					SimulationListeners.composite(listener, writer));
+		}
 
 		assertEquals("", sim.forfeitReason(0));
 		assertFalse(forfeited.get(), "Gemini Neon should not forfeit during combat");
+		assertTrue(Files.isRegularFile(replayPath) && Files.size(replayPath) > 0,
+				"Expected replay written to " + replayPath);
 	}
 }

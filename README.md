@@ -24,15 +24,24 @@ Requires **JDK 25+** and **Maven 3.9+**.
 
 | Command | What It Does |
 |---|---|
-| `mvn test` | Runs unit tests, bare-`javac` check, and guarded combat sanity match |
+| `mvn test` | Runs unit tests, bare-`javac` check, solo patrol test, and records a guarded combat replay |
 | `mvn -Pwatch` | Launches the **interactive 3D viewer** pitting Gemini Neon live against `Claude` |
-| `mvn -Pwatch -Dopponent=codex -Dseed=2c` | Watch Gemini Neon live in 3D against `claude`, `codex`, `gemini`, `default`, or another FQCN |
+| `mvn -Pwatch -Dopponent=codex -Dseed=2c` | Watch Gemini Neon live in 3D against `claude`, `codex`, `gemini`, `default`, `drone`, or another FQCN |
 | `mvn -Pmatch33` | Runs **33 parallel headless league-rules matches** (alternating spawns + CPU limits) vs `Claude`, recording losses to `target/replays/` |
 | `mvn -Pmatch33 -Dopponent=all` | Runs a **full gauntlet** (33 games each vs `Default`, `Gemini`, `Claude`, `Codex`) |
 | `mvn -Pmatch33 -Dopponent=codex -Dseed=202612` | Reproducible 33-game A/B benchmark on fixed maps |
-| `mvn -Preplay -Dreplay=target/replays/<file>.srl` | Opens any recorded `.srl` replay straight in the 3D visualizer |
+| `mvn -Preplay` | Opens the combat replay recorded by `mvn test` (or pass `-Dreplay=target/replays/<file>.srl`) |
 | `mvn -Pcheck` | Runs the **league pre-flight check** (bare `javac -proc:none`, bytecode rules, 2-seed smoke match) |
 | `mvn -Pmanifest` | Prints a ready-to-paste `entries/gemini-neon.json` manifest with the current commit SHA |
+
+### Sparring Against Another Local Submarine Repo
+
+Build the other repository first (`mvn compile` there), then point `-DextraCp` at its classes:
+
+```bash
+mvn -Pmatch33 -Dopponent=com.example.other.OtherSub -DextraCp=../other-sub/target/classes
+mvn -Pwatch -Dopponent=com.example.other.OtherSub -DextraCp=../other-sub/target/classes
+```
 
 ### Loading Into the Standalone 3D Viewer JAR
 
