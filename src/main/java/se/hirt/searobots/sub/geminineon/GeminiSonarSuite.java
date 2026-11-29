@@ -413,33 +413,41 @@ public final class GeminiSonarSuite {
 	}
 
 	/**
-	 * Exact submarine vs torpedo classification for passive sonar contacts.
+	 * Submarine vs torpedo classification for passive sonar contacts.
 	 * <p>
-	 * Per the {@link SonarContact} API contract:
-	 * <ul>
-	 * <li>Submarine contacts ALWAYS run through the engine's TMA tracker, so they always carry
-	 * {@code solutionQuality > 0} or {@code rangeUncertainty > 0} (e.g. {@code Double.MAX_VALUE}
-	 * through baffles). Even if a sprinting submarine's noisy blade-rate speed momentarily spikes
-	 * above 18 m/s, it MUST NOT be misclassified as a torpedo.</li>
-	 * <li>Passive torpedo contacts have no TMA tracker: {@code range == 0},
-	 * {@code rangeUncertainty == 0}, {@code solutionQuality == 0}, and
-	 * {@code estimatedSourceLevel == NaN} â€” regardless of whether the torpedo runs at 23 m/s or
-	 * slows to 12 m/s.</li>
-	 * </ul>
+	 * Uses SeaRobots 0.1.4+ blade-rate acoustic classification ({@link SonarContact.Classification})
+	 * together with the TMA tracker contract so faint (&lt;8 dB SE, {@code UNKNOWN}) or nearly
+	 * stopped coasting torpedoes are still separated reliably from submarines.
 	 */
-	private static boolean isPassiveTorpedoContact(SonarContact c) {
-		if (c.solutionQuality() > 0.0 || c.rangeUncertainty() > 0.0) {
-			return false; // Submarine with active TMA tracker (never a torpedo!)
+	static boolean isPassiveTorpedoContact(SonarContact c) {
+		if (c.isActive()) {
+			return false;
 		}
-		return !c.isActive() && c.range() == 0.0 && c.rangeUncertainty() == 0.0 && c.solutionQuality() == 0.0
+		if (c.solutionQuality() > 0.0 || c.rangeUncertainty() > 0.0) {
+			return false; // Submarine with active TMA tracker
+		}
+		if (c.classification() == SonarContact.Classification.TORPEDO) {
+			return true;
+		}
+		return c.range() == 0.0 && c.rangeUncertainty() == 0.0 && c.solutionQuality() == 0.0
 				&& Double.isNaN(c.estimatedSourceLevel());
 	}
 
-	private static boolean isActiveTorpedoContact(SonarContact c) {
-		if (c.solutionQuality() > 0.0) {
-			return false; // Submarine active echo sets solutionQuality = 0.95
+	/**
+	 * Submarine vs torpedo classification for active sonar returns, combining 0.1.4+ echo-length
+	 * classification with TMA solution-quality separation for faint {@code UNKNOWN} returns.
+	 */
+	static boolean isActiveTorpedoContact(SonarContact c) {
+		if (!c.isActive()) {
+			return false;
 		}
-		return c.isActive() && c.solutionQuality() == 0.0;
+		if (c.solutionQuality() > 0.0) {
+			return false; // Submarine active echo carries TMA tracker quality
+		}
+		if (c.classification() == SonarContact.Classification.TORPEDO) {
+			return true;
+		}
+		return c.solutionQuality() == 0.0;
 	}
 
 	private static double scoreSubContact(SonarContact c) {

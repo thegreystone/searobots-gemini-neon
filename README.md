@@ -50,7 +50,7 @@ mvn -Pwatch -Dopponent=com.example.other.OtherSub -DextraCp=../other-sub/target/
 standalone GitHub Release JAR and pick **Gemini Neon** right from the **F2** configuration dialog:
 
 ```bash
-java -XX:+UseZGC -Xmx2g -jar searobots-0.1.3.jar \
+java -XX:+UseZGC -Xmx2g -jar searobots-0.1.4.jar \
   --extra-cp target/searobots-gemini-neon-0.1.0-SNAPSHOT.jar \
   --ship1 se.hirt.searobots.sub.geminineon.GeminiAttackSub --ship2 claude
 ```

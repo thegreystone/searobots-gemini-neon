@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import se.hirt.searobots.api.MatchConfig;
+import se.hirt.searobots.api.SonarContact;
 import se.hirt.searobots.api.SubmarineController;
 import se.hirt.searobots.api.VehicleConfig;
 import se.hirt.searobots.engine.SimulationListener;
@@ -128,5 +129,36 @@ class GeminiAttackSubTest {
 		assertFalse(forfeited.get(), "Gemini Neon should not forfeit during combat");
 		assertTrue(Files.isRegularFile(replayPath) && Files.size(replayPath) > 0,
 				"Expected replay written to " + replayPath);
+	}
+
+	@Test
+	void classifiesPassiveAndActiveContactsForSeaRobots014() {
+		var passiveTorp = new SonarContact(1.0, 22.0, 0.0, false, 7.5, 0.03, 0.0, Double.NaN, 0.0, Double.NaN,
+				Double.NaN, SonarContact.Classification.TORPEDO);
+		var faintUnknownTorp = new SonarContact(1.0, 6.5, 0.0, false, 18.0, 0.08, 0.0, Double.NaN, 0.0, Double.NaN,
+				Double.NaN, SonarContact.Classification.UNKNOWN);
+		var dyingCoastingTorp = new SonarContact(1.0, 12.0, 0.0, false, 1.7, 0.06, 0.0, Double.NaN, 0.0, Double.NaN,
+				Double.NaN, SonarContact.Classification.SUBMARINE);
+		var fastPassiveSub = new SonarContact(2.0, 35.0, 1800.0, false, 15.0, 0.02, 900.0, 130.0, 0.45, 0.5,
+				Double.NaN, SonarContact.Classification.SUBMARINE);
+		var bafflePassiveSub = new SonarContact(2.0, 10.0, 0.0, false, 10.0, 0.08, Double.MAX_VALUE, Double.NaN, 0.0,
+				Double.NaN, Double.NaN, SonarContact.Classification.SUBMARINE);
+
+		assertTrue(GeminiSonarSuite.isPassiveTorpedoContact(passiveTorp));
+		assertTrue(GeminiSonarSuite.isPassiveTorpedoContact(faintUnknownTorp));
+		assertTrue(GeminiSonarSuite.isPassiveTorpedoContact(dyingCoastingTorp));
+		assertFalse(GeminiSonarSuite.isPassiveTorpedoContact(fastPassiveSub));
+		assertFalse(GeminiSonarSuite.isPassiveTorpedoContact(bafflePassiveSub));
+
+		var activeTorp = new SonarContact(1.0, 28.0, 420.0, true, 16.0, 0.02, 8.4, Double.NaN, 0.0, Double.NaN, -120.0,
+				SonarContact.Classification.TORPEDO);
+		var faintActiveTorp = new SonarContact(1.0, 6.5, 900.0, true, 12.0, 0.08, 18.0, Double.NaN, 0.0, Double.NaN,
+				-150.0, SonarContact.Classification.UNKNOWN);
+		var activeSub = new SonarContact(2.0, 32.0, 1500.0, true, 6.0, 0.02, 30.0, 95.0, 0.95, 1.2, -200.0,
+				SonarContact.Classification.SUBMARINE);
+
+		assertTrue(GeminiSonarSuite.isActiveTorpedoContact(activeTorp));
+		assertTrue(GeminiSonarSuite.isActiveTorpedoContact(faintActiveTorp));
+		assertFalse(GeminiSonarSuite.isActiveTorpedoContact(activeSub));
 	}
 }
