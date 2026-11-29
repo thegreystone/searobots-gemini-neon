@@ -82,12 +82,12 @@ public final class GeminiAttackSub implements SubmarineController {
 
 	@Override
 	public String name() {
-		return "Gemini Neon";
+		return "Gemini Neon 4";
 	}
 
 	@Override
 	public String shortName() {
-		return "GN";
+		return "N4";
 	}
 
 	@Override

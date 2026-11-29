@@ -1,7 +1,7 @@
-# SeaRobots — Gemini Neon
+# SeaRobots — Gemini Neon 4
 
-Standalone league-ready repository for the **Gemini Neon** autonomous attack submarine
-(`se.hirt.searobots.sub.geminineon.GeminiAttackSub`, sail code `GN`).
+Standalone league-ready repository for the **Gemini Neon 4** autonomous attack submarine
+(`se.hirt.searobots.sub.geminineon.GeminiAttackSub`, sail code `N4`).
 
 Originally authored as the green-field Gemini submarine in
 [SeaRobots](https://github.com/thegreystone/searobots), packaged here as a pure Java 25,

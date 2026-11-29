@@ -6,10 +6,10 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>se.hirt.searobots.sub</groupId>
-    <artifactId>searobots-gemini-neon</artifactId>
+    <artifactId>searobots-gemini-neon4</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>SeaRobots Gemini Neon</name>
-    <description>Standalone Gemini Neon autonomous attack submarine for the SeaRobots League</description>
+    <name>SeaRobots Gemini Neon 4</name>
+    <description>Standalone Gemini Neon 4 autonomous attack submarine for the SeaRobots League</description>
 
     <!--
         Local development, sparring, 3D visualization, and testing build only.
